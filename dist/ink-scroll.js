@@ -15,7 +15,6 @@ const scenes = [...document.querySelectorAll('[data-ink-stage]')].map((element) 
     minStart: Number(inkMinStart ?? 0),
     minSpan: Number(inkMinSpan ?? 0),
     signature: element.querySelector('[data-signature]'),
-    fill: element.querySelector('[data-ink-fill]'),
     paths: [...element.querySelectorAll('[data-ink-path]')].map((path) => ({
       path,
       previous: 1,
@@ -53,10 +52,6 @@ function measureScenes() {
 
 function paint(scene, progress) {
   scene.render?.(progress * duration);
-  if (scene.fill && progress !== scene.previousFill) {
-    scene.fill.setAttribute('height', Number(scene.fill.dataset.inkFill) * progress);
-    scene.previousFill = progress;
-  }
   for (const segment of scene.paths) {
     if (progress === segment.previous) continue;
     segment.path.setAttribute('stroke-dashoffset', 1 - progress);
