@@ -62,8 +62,26 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { scroll-behavior: smooth; scrollbar-color: var(--ceramic) var(--paper); }
+html { scroll-behavior: smooth; scrollbar-color: var(--ceramic) var(--paper); scrollbar-gutter: stable; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 500 1rem/1.55 var(--sans); }
+.cha-loading { overflow: hidden; background: var(--ink); }
+.cha-loading:not(.cha-revealing) body > :not(.cha-preloader) { visibility: hidden; }
+.cha-loading dialog, .cha-loading dialog::backdrop { visibility: hidden; }
+.cha-preloader { display: none; }
+.cha-loading .cha-preloader {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+}
+.calligraphy-mark { position: relative; aspect-ratio: 83 / 100; }
+.calligraphy-mark > :is(canvas, img) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cha-preloader .calligraphy-mark { width: min(clamp(110px, 21vw, 185px), 54svh); }
+@media (prefers-reduced-motion: no-preference) {
+  .cha-scroll-ink .signature-logo:not([data-ink-ready]) img { visibility: hidden; }
+}
 .home main { overflow-x: clip; }
 ::selection { background: var(--ceramic); color: var(--ink); }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
@@ -140,8 +158,7 @@ p + p { margin-top: 1em; }
 .hero h1 { font-size: clamp(3.1rem, 6.35vw, 6rem); }
 .hero h1 > span { display: block; width: fit-content; }
 .hero-last { position: relative; }
-.brush { display: block; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; pointer-events: none; }
-.hero-last .brush { position: absolute; width: 95%; height: .22em; inset: 101% 0 auto; color: var(--red); }
+.ink-underline { width: 95%; height: .22em; inset: 101% 0 auto; color: var(--red); }
 .hero-copy > p { max-width: 30ch; margin: 2.3rem 0 1.4rem; font-size: clamp(1rem, 1.48vw, 1.25rem); }
 .hero-copy .actions .text-link { font-size: .875rem; }
 .hero-address { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .35rem; min-height: 44px; color: var(--muted); margin-top: 1.2rem; font-size: .83rem; }
@@ -237,14 +254,12 @@ p + p { margin-top: 1em; }
 .final-signature {
   display: grid;
   place-items: center;
-  min-height: clamp(15rem, 31vw, 23rem);
+  min-height: clamp(25rem, 76svh, 45rem);
   background: var(--ink);
   color: var(--paper);
 }
 .signature-logo {
-  display: block;
-  width: clamp(9rem, 17.5vw, 13.5rem);
-  height: auto;
+  width: min(clamp(9rem, 17.5vw, 13.5rem), 46svh);
 }
 .about h2, .visit h2 { margin-bottom: 1.35rem; }
 .about-copy p { max-width: 49ch; }

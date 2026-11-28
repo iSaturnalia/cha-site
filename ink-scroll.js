@@ -1,3 +1,5 @@
+import { createCalligraphy, duration } from './calligraphy.js';
+
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const clamp = (value) => Math.min(1, Math.max(0, value));
 
@@ -12,16 +14,10 @@ const scenes = [...document.querySelectorAll('[data-ink-stage]')].map((element) 
     beforeEnd: Number(inkBeforeEnd ?? 0),
     minStart: Number(inkMinStart ?? 0),
     minSpan: Number(inkMinSpan ?? 0),
+    signature: element.querySelector('[data-signature]'),
     paths: [...element.querySelectorAll('[data-ink-path]')].map((path) => ({
       path,
-      start: Number(path.dataset.from ?? 0),
-      end: Number(path.dataset.to ?? 1),
       previous: 1,
-    })),
-    layers: [...element.querySelectorAll('[data-ink-complete]')].map((layer) => ({
-      layer,
-      end: Number(layer.dataset.inkComplete),
-      complete: true,
     })),
   };
 });
@@ -35,12 +31,14 @@ function measureScenes() {
   const top = window.scrollY;
   const limit = document.documentElement.scrollHeight - height;
   for (const scene of scenes) {
+    const rect = scene.element.getBoundingClientRect();
+    scene.visibleFrom = top + rect.top - height;
+    scene.visibleUntil = top + rect.bottom;
     if (scene.fromPageTop) {
       scene.start = scene.startAt * height;
       scene.end = scene.endAt * height;
       continue;
     }
-    const rect = scene.element.getBoundingClientRect();
     const anchor = top + rect.top + rect.height * scene.point;
     scene.start = Math.max(scene.minStart * height, anchor - scene.startAt * height);
     scene.end = Math.max(scene.start + scene.minSpan * height, anchor - scene.endAt * height);
@@ -53,27 +51,22 @@ function measureScenes() {
 }
 
 function paint(scene, progress) {
+  scene.render?.(progress * duration);
   for (const segment of scene.paths) {
-    const value = clamp((progress - segment.start) / (segment.end - segment.start));
-    if (value === segment.previous) continue;
-    segment.path.setAttribute('stroke-dashoffset', 1 - value);
-    if (!value || !segment.previous) segment.path.setAttribute('visibility', value ? 'visible' : 'hidden');
-    segment.previous = value;
-  }
-  for (const entry of scene.layers) {
-    const complete = progress >= entry.end;
-    if (complete === entry.complete) continue;
-    // Restore the exact original antialiased pixels after each mark is complete.
-    entry.layer.setAttribute('visibility', complete ? 'visible' : 'hidden');
-    entry.complete = complete;
+    if (progress === segment.previous) continue;
+    segment.path.setAttribute('stroke-dashoffset', 1 - progress);
+    if (!progress || !segment.previous) segment.path.setAttribute('visibility', progress ? 'visible' : 'hidden');
+    segment.previous = progress;
   }
 }
 
 function update() {
   frame = 0;
   if (layoutDirty) measureScenes();
+  const top = window.scrollY;
   for (const scene of scenes) {
-    paint(scene, clamp((window.scrollY - scene.start) / Math.max(1, scene.end - scene.start)));
+    if (top < scene.visibleFrom || top > scene.visibleUntil) continue;
+    paint(scene, clamp((top - scene.start) / Math.max(1, scene.end - scene.start)));
   }
 }
 
@@ -103,6 +96,19 @@ function start() {
     return;
   }
 
+  for (const scene of scenes) {
+    if (scene.signature && !scene.loading) {
+      scene.loading = createCalligraphy(scene.signature).then((render) => {
+        scene.render = render;
+        render(reducedMotion.matches ? duration : 0);
+        schedule();
+      }).catch(() => {
+        // Keep the original mark available when the timing map is unavailable.
+      }).finally(() => {
+        scene.signature.dataset.inkReady = '';
+      });
+    }
+  }
   listeners = new AbortController();
   const { signal } = listeners;
   window.addEventListener('scroll', schedule, { passive: true, signal });
